@@ -1,0 +1,705 @@
+openapi: 3.0.3
+info:
+  title: selaREST IL API
+  version: "1.0.0"
+  description: >
+    Layanan integrasi selaREST. Operasi bertanda x-passthrough meneruskan
+    badan dan status dari service inti apa adanya. Operasi lain
+    (orchestrated) menggabungkan data dari konteks lain dan selalu
+    mengembalikan envelope { data, meta }.
+servers:
+  - url: /
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string }
+            message: { type: string }
+    TokenPair:
+      type: object
+      required: [access_token, token_type, expires_in]
+      properties:
+        access_token: { type: string }
+        refresh_token: { type: string }
+        token_type: { type: string }
+        expires_in: { type: integer }
+        user:
+          type: object
+          required: [display_name]
+          properties:
+            display_name: { type: string }
+    Checkin:
+      type: object
+      required: [date, mood, energy, sleep, stress]
+      properties:
+        date: { type: string, format: date }
+        mood: { type: integer }
+        energy: { type: integer }
+        sleep: { type: integer }
+        stress: { type: integer }
+    CheckinInput:
+      type: object
+      required: [mood, energy, sleep, stress]
+      properties:
+        date: { type: string, format: date }
+        mood: { type: integer, minimum: 1, maximum: 5 }
+        energy: { type: integer, minimum: 1, maximum: 5 }
+        sleep: { type: integer, minimum: 1, maximum: 5 }
+        stress: { type: integer, minimum: 1, maximum: 5 }
+        note: { type: string, maxLength: 280 }
+    Trend:
+      type: object
+      required: [days, averages, streak, flags]
+      properties:
+        days: { type: array, items: { $ref: "#/components/schemas/Checkin" } }
+        averages:
+          type: object
+          required: [mood, energy, sleep, stress]
+          properties:
+            mood: { type: number, nullable: true }
+            energy: { type: number, nullable: true }
+            sleep: { type: number, nullable: true }
+            stress: { type: number, nullable: true }
+        streak: { type: integer }
+        flags: { type: array, items: { type: string } }
+    TopicSummary:
+      type: object
+      required: [id, title, summary, category, est_read_min, version]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        summary: { type: string }
+        category: { type: string }
+        est_read_min: { type: integer }
+        version: { type: integer }
+    TopicDetail:
+      allOf:
+        - $ref: "#/components/schemas/TopicSummary"
+        - type: object
+          required: [body_md, risk_codes]
+          properties:
+            body_md: { type: string }
+            risk_codes: { type: array, items: { type: string } }
+    Recommendation:
+      type: object
+      required: [topic_id, title, summary, score, reason]
+      properties:
+        topic_id: { type: string }
+        title: { type: string }
+        summary: { type: string }
+        score: { type: integer }
+        reason: { type: string }
+    QuizResultItem:
+      type: object
+      required: [id, topic_id, score, total, attempt_ref, taken_at]
+      properties:
+        id: { type: string }
+        topic_id: { type: string }
+        score: { type: integer }
+        total: { type: integer }
+        attempt_ref: { type: string }
+        taken_at: { type: string, format: date-time }
+    NearbyDestination:
+      type: object
+      required: [ref, name, lat, lon, category, region, summary, image_url, distance_km, starred]
+      properties:
+        ref: { type: string }
+        name: { type: string }
+        lat: { type: number }
+        lon: { type: number }
+        category: { type: string }
+        region: { type: string }
+        summary: { type: string }
+        image_url: { type: string }
+        distance_km: { type: number, nullable: true }
+        starred: { type: boolean }
+        bookmark_id: { type: string }
+    Bookmark:
+      type: object
+      required: [id, source, ref, created_at]
+      properties:
+        id: { type: string }
+        source: { type: string }
+        ref: { type: string }
+        created_at: { type: string, format: date-time }
+    BookmarkWithDestination:
+      type: object
+      properties:
+        id: { type: string }
+        ref: { type: string }
+        created_at: { type: string, format: date-time }
+        destination:
+          type: object
+          nullable: true
+          properties:
+            name: { type: string }
+            lat: { type: number }
+            lon: { type: number }
+            category: { type: string }
+            region: { type: string }
+            image_url: { type: string }
+    VisitGuideData:
+      type: object
+      properties:
+        destination:
+          type: object
+          nullable: true
+          properties:
+            ref: { type: string }
+            name: { type: string }
+            lat: { type: number }
+            lon: { type: number }
+        readiness:
+          type: object
+          properties:
+            weather:
+              type: object
+              nullable: true
+              properties:
+                temp_max_c: { type: number }
+                rain_probability_pct: { type: number }
+                elevation_m: { type: number }
+            medical_access:
+              type: object
+              properties:
+                access_score: { type: integer }
+                level: { type: string }
+                facilities_within_10km: { type: integer }
+                emergency_unit_within_25km: { type: boolean }
+                nearest_facility:
+                  type: object
+                  nullable: true
+                  properties:
+                    name: { type: string }
+                    type: { type: string }
+                    distance_km: { type: number }
+                    eta_min: { type: integer, nullable: true }
+            risk_factors:
+              type: array
+              items:
+                type: object
+                properties:
+                  code: { type: string }
+                  level: { type: string, nullable: true }
+            checklist: { type: array, items: { type: string } }
+            related_topics:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: { type: string }
+                  title: { type: string }
+    QuizRef:
+      type: object
+      required: [quiz_id, title, question_count, version]
+      properties:
+        quiz_id: { type: string }
+        title: { type: string }
+        question_count: { type: integer }
+        version: { type: integer }
+    Question:
+      type: object
+      required: [id, text, options]
+      properties:
+        id: { type: string }
+        text: { type: string }
+        options: { type: array, items: { type: string } }
+    AttemptStart:
+      type: object
+      required: [attempt_id, quiz_id, questions, expires_at]
+      properties:
+        attempt_id: { type: string }
+        quiz_id: { type: string }
+        questions: { type: array, items: { $ref: "#/components/schemas/Question" } }
+        expires_at: { type: string, format: date-time }
+    SubmitResult:
+      type: object
+      required: [score, total, saved, review]
+      properties:
+        score: { type: integer }
+        total: { type: integer }
+        saved: { type: boolean }
+        review:
+          type: array
+          items:
+            type: object
+            properties:
+              question_id: { type: string }
+              chosen_index: { type: integer }
+              correct_index: { type: integer }
+              explanation: { type: string }
+    Meta:
+      type: object
+      required: [partial, unavailable, stale]
+      properties:
+        partial: { type: boolean }
+        unavailable: { type: array, items: { type: string } }
+        stale: { type: boolean }
+paths:
+  /api/v1/health:
+    get:
+      operationId: getHealth
+      summary: "Status layanan integrasi"
+      x-passthrough: true
+      security: []
+      responses: { "200": { description: ok } }
+
+  /api/v1/clients:
+    post:
+      operationId: registerClient
+      summary: "Daftar API key mandiri"
+      x-passthrough: true
+      security: []
+      responses: { "201": { description: ok } }
+
+  /api/v1/auth/register:
+    post:
+      operationId: registerUser
+      summary: "Daftar pengguna baru"
+      x-passthrough: true
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, display_name]
+              properties:
+                email: { type: string }
+                password: { type: string }
+                display_name: { type: string }
+      responses:
+        "201": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/TokenPair" } } } }
+
+  /api/v1/auth/login:
+    post:
+      operationId: loginUser
+      summary: "Login"
+      x-passthrough: true
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties: { email: { type: string }, password: { type: string } }
+      responses:
+        "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/TokenPair" } } } }
+
+  /api/v1/auth/refresh:
+    post:
+      operationId: refreshToken
+      summary: "Perbarui token akses"
+      x-passthrough: true
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [refresh_token], properties: { refresh_token: { type: string } } }
+      responses:
+        "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/TokenPair" } } } }
+
+  /api/v1/auth/logout:
+    post:
+      operationId: logoutUser
+      summary: "Keluar dari sesi"
+      x-passthrough: true
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [refresh_token], properties: { refresh_token: { type: string } } }
+      responses: { "204": { description: ok } }
+
+  /api/v1/auth/token/exchange:
+    post:
+      operationId: exchangeToken
+      summary: "Tukar token untuk tujuan lain"
+      x-passthrough: true
+      security: [{ bearer: [] }]
+      responses: { "200": { description: ok } }
+
+  /api/v1/me:
+    get:
+      operationId: getMe
+      summary: "Profil pengguna"
+      x-passthrough: true
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: { type: object, required: [display_name, email], properties: { display_name: { type: string }, email: { type: string } } }
+
+  /api/v1/account:
+    delete:
+      operationId: deleteAccount
+      summary: "Hapus akun lintas konteks"
+      security: [{ bearer: [] }]
+      responses:
+        "204": { description: ok }
+        "503": { description: "Layanan kuis tidak tersedia", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+
+  /api/v1/checkins:
+    get:
+      operationId: listCheckins
+      summary: "Daftar check-in"
+      x-passthrough: true
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/Checkin" } } } }
+    post:
+      operationId: upsertCheckin
+      summary: "Catat atau perbarui check-in"
+      x-passthrough: true
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CheckinInput" }
+      responses:
+        "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/Checkin" } } } }
+
+  /api/v1/wellbeing/trend:
+    get:
+      operationId: getWellbeingTrend
+      summary: "Tren wellbeing"
+      x-passthrough: true
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: days, in: query, schema: { type: integer } }
+      responses:
+        "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/Trend" } } } }
+
+  /api/v1/health-topics:
+    get:
+      operationId: listHealthTopics
+      summary: "Daftar topik literasi"
+      x-passthrough: true
+      security: [{}, { apiKey: [] }]
+      parameters:
+        - { name: category, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/TopicSummary" } } } }
+
+  /api/v1/health-topics/{id}:
+    get:
+      operationId: getHealthTopic
+      summary: "Detail topik literasi"
+      x-passthrough: true
+      security: [{}, { apiKey: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/TopicDetail" } } } }
+        "404": { description: "Topik tidak ditemukan" }
+
+  /api/v1/literacy/recommendations:
+    get:
+      operationId: getLiteracyRecommendations
+      summary: "Rekomendasi topik literasi"
+      x-passthrough: true
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/Recommendation" } } } }
+
+  /api/v1/literacy/progress:
+    get:
+      operationId: listTopicProgress
+      summary: "Daftar progres baca"
+      x-passthrough: true
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { type: object, required: [topic_id, completed_at], properties: { topic_id: { type: string }, completed_at: { type: string } } }
+                required: [items]
+    post:
+      operationId: markTopicProgress
+      summary: "Tandai topik selesai dibaca"
+      x-passthrough: true
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [topic_id], properties: { topic_id: { type: string } } }
+      responses: { "204": { description: ok } }
+
+  /api/v1/literacy/results:
+    get:
+      operationId: listQuizResults
+      summary: "Riwayat hasil kuis"
+      x-passthrough: true
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: topic_id, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/QuizResultItem" } } } }
+    post:
+      operationId: saveQuizResult
+      summary: "Simpan hasil kuis"
+      x-passthrough: true
+      security: [{ bearer: [] }]
+      responses: { "200": { description: ok } }
+
+  /api/v1/nearby-destinations:
+    get:
+      operationId: listNearbyDestinations
+      summary: "Destinasi terdekat (gabungan dengan Tourism)"
+      security: [{}, { bearer: [] }]
+      parameters:
+        - { name: lat, in: query, schema: { type: number }, description: "Wajib bersama lon bila region kosong" }
+        - { name: lon, in: query, schema: { type: number } }
+        - { name: radius_km, in: query, schema: { type: number } }
+        - { name: region, in: query, schema: { type: string }, description: "Provinsi, pengganti lat dan lon" }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: object
+                    required: [items]
+                    properties: { items: { type: array, items: { $ref: "#/components/schemas/NearbyDestination" } } }
+                  meta: { $ref: "#/components/schemas/Meta" }
+
+  /api/v1/regions:
+    get:
+      operationId: listRegions
+      summary: "Provinsi yang punya destinasi (dari Tourism)"
+      security: [{}]
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          required: [name, count]
+                          properties: { name: { type: string }, count: { type: integer } }
+                  meta: { $ref: "#/components/schemas/Meta" }
+
+  /api/v1/bookmarks:
+    get:
+      operationId: listBookmarksWithDestinations
+      summary: "Bintang dengan detail destinasi"
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: object
+                    required: [items]
+                    properties: { items: { type: array, items: { $ref: "#/components/schemas/BookmarkWithDestination" } } }
+                  meta: { $ref: "#/components/schemas/Meta" }
+    post:
+      operationId: addBookmark
+      summary: "Tambah bintang"
+      x-passthrough: true
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [source, ref], properties: { source: { type: string }, ref: { type: string } } }
+      responses:
+        "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/Bookmark" } } } }
+
+  /api/v1/bookmarks/{id}:
+    delete:
+      operationId: deleteBookmark
+      summary: "Hapus bintang"
+      x-passthrough: true
+      security: [{ bearer: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "204": { description: ok } }
+
+  /api/v1/destinations/{ref}/visit-guide:
+    get:
+      operationId: getVisitGuide
+      summary: "Panduan kunjungan sehat ke satu destinasi"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: ref, in: path, required: true, schema: { type: string } }
+        - { name: lat, in: query, schema: { type: number } }
+        - { name: lon, in: query, schema: { type: number } }
+        - { name: date, in: query, schema: { type: string, format: date } }
+        - { name: activity, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/VisitGuideData" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+
+  /api/v1/facilities/nearby:
+    get:
+      operationId: listNearbyFacilities
+      summary: "Fasilitas kesehatan terdekat"
+      x-passthrough: true
+      security: [{}, { apiKey: [] }]
+      parameters:
+        - { name: lat, in: query, required: true, schema: { type: number } }
+        - { name: lon, in: query, required: true, schema: { type: number } }
+        - { name: radius_km, in: query, schema: { type: number } }
+      responses: { "200": { description: ok } }
+
+  /api/v1/facilities/access-score:
+    get:
+      operationId: getFacilitiesAccessScore
+      summary: "Skor akses faskes"
+      x-passthrough: true
+      security: [{}, { apiKey: [] }]
+      responses: { "200": { description: ok } }
+
+  /api/v1/visit-readiness:
+    get:
+      operationId: getVisitReadiness
+      summary: "Panduan kunjungan sehat untuk satu titik (umum)"
+      x-passthrough: true
+      security: [{}, { apiKey: [] }]
+      responses: { "200": { description: ok } }
+
+  /api/v1/me/visit-readiness:
+    get:
+      operationId: getMyVisitReadiness
+      summary: "Panduan kunjungan sehat personal"
+      x-passthrough: true
+      security: [{ bearer: [] }]
+      responses: { "200": { description: ok } }
+
+  /api/v1/topics/{slug}/quiz:
+    get:
+      operationId: getTopicQuiz
+      summary: "Kuis satu topik literasi, dibuat saat pertama diminta"
+      security: [{ bearer: [] }]
+      parameters: [{ name: slug, in: path, required: true, schema: { type: string } }]
+      responses:
+        "202": { description: "Kuis sedang disiapkan", content: { application/json: { schema: { type: object, required: [status], properties: { status: { type: string, enum: [preparing] } } } } } }
+        "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/QuizRef" } } } }
+        "404": { description: "Kuis belum tersedia" }
+        "503": { description: "Pembuatan kuis gagal atau layanan kuis tidak tersedia" }
+
+  /api/v1/quiz-attempts:
+    post:
+      operationId: startQuizAttempt
+      summary: "Mulai percobaan kuis"
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [quiz_id], properties: { quiz_id: { type: string } } }
+      responses:
+        "201": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/AttemptStart" } } } }
+
+  /api/v1/quiz-attempts/{id}/submit:
+    post:
+      operationId: submitQuizAttempt
+      summary: "Kirim jawaban kuis"
+      security: [{ bearer: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [topic_slug, answers]
+              properties:
+                topic_slug: { type: string }
+                answers:
+                  type: array
+                  items:
+                    type: object
+                    properties: { question_id: { type: string }, option_index: { type: integer } }
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/SubmitResult" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+
+  /.well-known/jwks.json:
+    get:
+      operationId: getJwks
+      summary: "Kunci publik penerbit token"
+      x-passthrough: true
+      security: []
+      responses: { "200": { description: ok } }
