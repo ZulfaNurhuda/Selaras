@@ -20,6 +20,7 @@ type cachedToken struct {
 	expiresAt   time.Time
 }
 
+// Exchanger menukar token pengguna di layanan inti.
 type Exchanger struct {
 	coreBaseURL string
 	http        *http.Client
@@ -28,6 +29,7 @@ type Exchanger struct {
 	cache map[string]cachedToken
 }
 
+// NewExchanger membuat penukar token.
 func NewExchanger(coreBaseURL string, timeout time.Duration) *Exchanger {
 	return &Exchanger{coreBaseURL: coreBaseURL, http: &http.Client{Timeout: timeout}, cache: map[string]cachedToken{}}
 }
@@ -58,7 +60,7 @@ func (e *Exchanger) Exchange(ctx context.Context, appToken, aud, scope string) (
 	if err != nil {
 		return "", err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return "", fmt.Errorf("token exchange status %d", resp.StatusCode)
 	}

@@ -1,6 +1,7 @@
 package orchestrate
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -30,11 +31,11 @@ func quizStub(t *testing.T, postStatus int, statuses []string, keys *[]string) *
 				*keys = append(*keys, key)
 			}
 			w.WriteHeader(http.StatusAccepted)
-			_ = json.NewEncoder(w).Encode(map[string]any{"id": "qz_" + string(rune('0'+n))})
+			_ = json.NewEncoder(w).Encode(map[string]any{"id": "qz_" + string(rune('0'+n))}) //nolint:gosec // G115: nilainya kecil dan terbatas
 		case r.Method == "GET" && strings.HasPrefix(r.URL.Path, "/quizzes/"):
 			n := int(r.URL.Path[len(r.URL.Path)-1] - '0')
 			_ = json.NewEncoder(w).Encode(map[string]any{
-				"id": "qz_" + string(rune('0'+n)), "status": statuses[min(n, len(statuses)-1)],
+				"id": "qz_" + string(rune('0'+n)), "status": statuses[min(n, len(statuses)-1)], //nolint:gosec // G115: nilainya kecil dan terbatas
 				"title": "Kuis Tidur", "question_count": 5, "version": 1,
 			})
 		default:
@@ -62,7 +63,7 @@ func TestTopicQuizOnDemand(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			var keys []string
 			m := testModule(t, fakeCore(t), fakeTourism(t, false), quizStub(t, c.postStatus, c.statuses, &keys))
-			req := httptest.NewRequest("GET", "/x", nil)
+			req := httptest.NewRequestWithContext(context.Background(), "GET", "/x", nil)
 			req.SetPathValue("slug", c.slug)
 			rec := httptest.NewRecorder()
 			m.HandleTopicQuiz(rec, req)
@@ -84,7 +85,7 @@ func TestTopicQuizPollingDoesNotTripBreaker(t *testing.T) {
 	var keys []string
 	m := testModule(t, fakeCore(t), fakeTourism(t, false), quizStub(t, 0, []string{"pending"}, &keys))
 	for i := range 12 {
-		req := httptest.NewRequest("GET", "/x", nil)
+		req := httptest.NewRequestWithContext(context.Background(), "GET", "/x", nil)
 		req.SetPathValue("slug", "tidur")
 		rec := httptest.NewRecorder()
 		m.HandleTopicQuiz(rec, req)

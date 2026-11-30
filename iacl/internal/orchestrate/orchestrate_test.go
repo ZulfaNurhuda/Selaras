@@ -1,6 +1,7 @@
 package orchestrate
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -14,17 +15,17 @@ func fakeCore(t *testing.T) *httptest.Server {
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.Method == "GET" && r.URL.Path == "/health-topics/tidur":
-			json.NewEncoder(w).Encode(map[string]any{"id": "tidur", "title": "Tidur", "body_md": "Tidur cukup membantu tubuh pulih setiap hari."})
+			_ = json.NewEncoder(w).Encode(map[string]any{"id": "tidur", "title": "Tidur", "body_md": "Tidur cukup membantu tubuh pulih setiap hari."})
 		case r.Method == "GET" && r.URL.Path == "/bookmarks":
-			json.NewEncoder(w).Encode(map[string]any{"items": bookmarks})
+			_ = json.NewEncoder(w).Encode(map[string]any{"items": bookmarks})
 		case r.Method == "GET" && r.URL.Path == "/me/visit-readiness":
-			json.NewEncoder(w).Encode(map[string]any{
+			_ = json.NewEncoder(w).Encode(map[string]any{
 				"weather": map[string]any{"temp_max_c": 30}, "meta": map[string]any{"partial": false, "unavailable": []string{}},
 			})
 		case r.Method == "POST" && r.URL.Path == "/literacy/results":
 			w.WriteHeader(http.StatusCreated)
 		case r.Method == "POST" && r.URL.Path == "/auth/token/exchange":
-			json.NewEncoder(w).Encode(map[string]any{"access_token": "edu-token", "expires_in": 900})
+			_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "edu-token", "expires_in": 900})
 		case r.Method == "DELETE" && r.URL.Path == "/me":
 			w.WriteHeader(http.StatusNoContent)
 		default:
@@ -36,17 +37,17 @@ func fakeCore(t *testing.T) *httptest.Server {
 func fakeTourism(t *testing.T, failGet bool) *httptest.Server {
 	t.Helper()
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch {
-		case r.URL.Path == "/destinations":
-			json.NewEncoder(w).Encode(map[string]any{"items": []map[string]any{
+		switch r.URL.Path {
+		case "/destinations":
+			_ = json.NewEncoder(w).Encode(map[string]any{"items": []map[string]any{
 				{"id": "dst_1", "name": "Pantai X", "lat": -6.9, "lon": 107.6, "category": "alam", "region": "Jabar", "summary": "ringkas", "distance_km": 2.5},
 			}})
-		case r.URL.Path == "/destinations/dst_1":
+		case "/destinations/dst_1":
 			if failGet {
 				w.WriteHeader(http.StatusInternalServerError)
 				return
 			}
-			json.NewEncoder(w).Encode(map[string]any{"id": "dst_1", "name": "Pantai X", "lat": -6.9, "lon": 107.6, "category": "alam", "region": "Jabar"})
+			_ = json.NewEncoder(w).Encode(map[string]any{"id": "dst_1", "name": "Pantai X", "lat": -6.9, "lon": 107.6, "category": "alam", "region": "Jabar"})
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}
@@ -56,16 +57,16 @@ func fakeTourism(t *testing.T, failGet bool) *httptest.Server {
 func fakeEducation(t *testing.T, hasQuiz bool) *httptest.Server {
 	t.Helper()
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch {
-		case r.URL.Path == "/quizzes":
+		switch r.URL.Path {
+		case "/quizzes":
 			if !hasQuiz {
-				json.NewEncoder(w).Encode(map[string]any{"items": []any{}})
+				_ = json.NewEncoder(w).Encode(map[string]any{"items": []any{}})
 				return
 			}
-			json.NewEncoder(w).Encode(map[string]any{"items": []map[string]any{
+			_ = json.NewEncoder(w).Encode(map[string]any{"items": []map[string]any{
 				{"id": "qz_1", "status": "completed", "title": "Kuis Tidur", "question_count": 5, "version": 1},
 			}})
-		case r.URL.Path == "/participants/me":
+		case "/participants/me":
 			w.WriteHeader(http.StatusNoContent)
 		default:
 			w.WriteHeader(http.StatusNotFound)
@@ -88,7 +89,7 @@ func TestNearbyDestinationsMarksStarredAndSurvivesTourismDown(t *testing.T) {
 	edu := fakeEducation(t, true)
 	m := testModule(t, core, tourismUp, edu)
 
-	req := httptest.NewRequest("GET", "/x?lat=-6.9&lon=107.6", nil)
+	req := httptest.NewRequestWithContext(context.Background(), "GET", "/x?lat=-6.9&lon=107.6", nil)
 	req.Header.Set("Authorization", "Bearer app-token")
 	rec := httptest.NewRecorder()
 	m.HandleNearbyDestinations(rec, req)
@@ -113,11 +114,11 @@ func TestNearbyDestinationsMarksStarredAndSurvivesTourismDown(t *testing.T) {
 
 func TestNearbyDestinationsTourismDownReturns200WithEmptyAndPartial(t *testing.T) {
 	core := fakeCore(t)
-	tourismDown := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(500) }))
+	tourismDown := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(500) }))
 	edu := fakeEducation(t, true)
 	m := testModule(t, core, tourismDown, edu)
 
-	req := httptest.NewRequest("GET", "/x?lat=-6.9&lon=107.6", nil)
+	req := httptest.NewRequestWithContext(context.Background(), "GET", "/x?lat=-6.9&lon=107.6", nil)
 	rec := httptest.NewRecorder()
 	m.HandleNearbyDestinations(rec, req)
 
@@ -137,7 +138,7 @@ func TestBookmarksPlaceholderWhenDestinationFails(t *testing.T) {
 	edu := fakeEducation(t, true)
 	m := testModule(t, core, tourismFailGet, edu)
 
-	req := httptest.NewRequest("GET", "/x", nil)
+	req := httptest.NewRequestWithContext(context.Background(), "GET", "/x", nil)
 	req.Header.Set("Authorization", "Bearer app-token")
 	rec := httptest.NewRecorder()
 	m.HandleBookmarks(rec, req)
@@ -169,7 +170,7 @@ func TestDeleteAccountStopsIfEducationFails(t *testing.T) {
 	}))
 	m := testModule(t, core, tourismUp, eduDown)
 
-	req := httptest.NewRequest("DELETE", "/x", nil)
+	req := httptest.NewRequestWithContext(context.Background(), "DELETE", "/x", nil)
 	req.Header.Set("Authorization", "Bearer app-token")
 	rec := httptest.NewRecorder()
 	m.HandleDeleteAccount(rec, req)
@@ -185,7 +186,7 @@ func TestDeleteAccountSucceedsWhenEducation404(t *testing.T) {
 	edu := fakeEducation(t, true) // /participants/me -> 204 di fixture ini
 	m := testModule(t, core, tourismUp, edu)
 
-	req := httptest.NewRequest("DELETE", "/x", nil)
+	req := httptest.NewRequestWithContext(context.Background(), "DELETE", "/x", nil)
 	req.Header.Set("Authorization", "Bearer app-token")
 	rec := httptest.NewRecorder()
 	m.HandleDeleteAccount(rec, req)
@@ -209,7 +210,7 @@ func TestNearbyByRegionAndRegionList(t *testing.T) {
 	m := testModule(t, fakeCore(t), up, fakeEducation(t, true))
 
 	rec := httptest.NewRecorder()
-	m.HandleNearbyDestinations(rec, httptest.NewRequest("GET", "/x?region=Jawa+Barat", nil))
+	m.HandleNearbyDestinations(rec, httptest.NewRequestWithContext(context.Background(), "GET", "/x?region=Jawa+Barat", nil))
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Gedung Sate") {
 		t.Fatalf("status %d: %s", rec.Code, rec.Body)
 	}
@@ -217,12 +218,12 @@ func TestNearbyByRegionAndRegionList(t *testing.T) {
 		t.Fatalf("permintaan ke Tourism: %s", got)
 	}
 	rec = httptest.NewRecorder()
-	m.HandleRegions(rec, httptest.NewRequest("GET", "/x", nil))
+	m.HandleRegions(rec, httptest.NewRequestWithContext(context.Background(), "GET", "/x", nil))
 	if !strings.Contains(rec.Body.String(), `"count":10`) {
 		t.Fatalf("regions: %s", rec.Body)
 	}
 	rec = httptest.NewRecorder()
-	m.HandleNearbyDestinations(rec, httptest.NewRequest("GET", "/x", nil))
+	m.HandleNearbyDestinations(rec, httptest.NewRequestWithContext(context.Background(), "GET", "/x", nil))
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("tanpa lokasi dan region harus 400, dapat %d", rec.Code)
 	}

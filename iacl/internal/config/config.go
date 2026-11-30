@@ -1,4 +1,4 @@
-// Package config memuat konfigurasi layanan integrasi dari variabel lingkungan.
+// Package config memuat konfigurasi layanan integrasi dari environment variable.
 package config
 
 import (
@@ -8,6 +8,7 @@ import (
 	"time"
 )
 
+// Config menampung konfigurasi layanan.
 type Config struct {
 	AppEnv            string
 	HTTPAddr          string
@@ -37,7 +38,7 @@ type Config struct {
 func mustEnv(key string) string {
 	v := os.Getenv(key)
 	if v == "" {
-		fmt.Fprintf(os.Stderr, "config: variabel wajib %s tidak diisi\n", key)
+		fmt.Fprintf(os.Stderr, "config: environment variable wajib %s tidak diisi\n", key)
 		os.Exit(1)
 	}
 	return v
@@ -93,7 +94,7 @@ func Load() Config {
 	}
 }
 
-// optDuration dan optInt mengembalikan 0 bila variabel kosong. Nilai bawaan
+// optDuration dan optInt mengembalikan 0 bila environment variable kosong. Nilai bawaan
 // ditentukan di tempat pemakaiannya. Isian yang tidak valid menghentikan proses.
 func optDuration(key string) time.Duration {
 	v := os.Getenv(key)

@@ -1,7 +1,7 @@
 // Package cache menyediakan cache TTL generik dengan dua jenjang: segar
 // (dipakai langsung) dan basi (dipakai hanya bila pengambilan ulang gagal).
 // Permintaan serentak untuk kunci yang sama digabung lewat singleflight supaya
-// upstream yang lambat tidak dibombardir panggilan paralel untuk data yang sama.
+// upstream yang lambat tidak dibombardir panggilan bersamaan untuk data yang sama.
 package cache
 
 import (
@@ -17,6 +17,7 @@ type entry[T any] struct {
 	freshUntil time.Time
 }
 
+// Cache adalah cache di memori.
 type Cache[T any] struct {
 	mu       sync.Mutex
 	lru      *lru.LRU[string, entry[T]]

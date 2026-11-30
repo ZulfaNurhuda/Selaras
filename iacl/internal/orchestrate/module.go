@@ -11,6 +11,7 @@ import (
 	"github.com/zulfanurhuda/selaras-il/internal/upstream/tourism"
 )
 
+// Module menampung handler orkestrasi.
 type Module struct {
 	tourism   *tourism.Client
 	education *education.Client
@@ -24,6 +25,7 @@ type Module struct {
 	quizCache   *cache.Cache[education.QuizRef]
 }
 
+// Config menampung konfigurasi layanan.
 type Config struct {
 	CoreBaseURL      string
 	TourismBaseURL   string
@@ -43,6 +45,7 @@ type Config struct {
 	QuizDifficulty   string
 }
 
+// NewModule merakit modul beserta dependensinya.
 func NewModule(cfg Config) *Module {
 	coreTimeout := cmp.Or(cfg.CoreTimeout, 8*time.Second)
 	fresh := cmp.Or(cfg.CacheFreshTTL, 10*time.Minute)

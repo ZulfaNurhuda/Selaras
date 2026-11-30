@@ -5,7 +5,7 @@ package education
 import (
 	"bytes"
 	"context"
-	"crypto/sha1"
+	"crypto/sha1" //nolint:gosec // G505: hanya untuk kunci cache, bukan keamanan
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -18,10 +18,16 @@ import (
 	"github.com/zulfanurhuda/selaras-il/internal/breaker"
 )
 
+// ErrNotFound menandai data yang tidak ditemukan.
 var ErrNotFound = errors.New("tidak ditemukan")
+
+// ErrConflict menandai data yang bentrok.
 var ErrConflict = errors.New("konflik")
+
+// ErrUnprocessable menandai permintaan yang tidak bisa diproses.
 var ErrUnprocessable = errors.New("tidak bisa diproses")
 
+// Client adalah klien HTTP layanan upstream.
 type Client struct {
 	baseURL string
 	apiKey  string
@@ -32,6 +38,7 @@ type Client struct {
 	quizDifficulty string
 }
 
+// NewClient membuat klien upstream.
 func NewClient(baseURL, apiKey string) *Client {
 	return &Client{baseURL: baseURL, apiKey: apiKey, http: &http.Client{Timeout: 8 * time.Second}, cb: breaker.New("education")}
 }
@@ -41,6 +48,7 @@ func (c *Client) Configure(timeout time.Duration, quizCount int, quizDifficulty 
 	c.http.Timeout, c.quizCount, c.quizDifficulty = timeout, quizCount, quizDifficulty
 }
 
+// QuizRef merujuk kuis di layanan kuis.
 type QuizRef struct {
 	QuizID        string
 	Title         string
@@ -73,7 +81,7 @@ func (c *Client) EnsureQuiz(ctx context.Context, clientRef, title, material stri
 	} else {
 		title = string(r)
 	}
-	key := fmt.Sprintf("%s:%x", clientRef, sha1.Sum([]byte(material)))[:len(clientRef)+9]
+	key := fmt.Sprintf("%s:%x", clientRef, sha1.Sum([]byte(material)))[:len(clientRef)+9] //nolint:gosec // G401: hanya untuk kunci cache, bukan keamanan
 	// "pending" bukan kegagalan, jadi dikembalikan sebagai nilai agar pemutus
 	// sirkuit tidak terbuka karena pengecekan berulang.
 	quiz, err := breaker.Do(c.cb, func() (QuizRef, error) {
@@ -113,12 +121,14 @@ func (c *Client) EnsureQuiz(ctx context.Context, clientRef, title, material stri
 	return quiz, err
 }
 
+// Question adalah satu soal kuis.
 type Question struct {
 	ID      string   `json:"id"`
 	Text    string   `json:"text"`
 	Options []string `json:"options"`
 }
 
+// AttemptStart adalah hasil memulai percobaan.
 type AttemptStart struct {
 	AttemptID string     `json:"attempt_id"`
 	QuizID    string     `json:"quiz_id"`
@@ -143,11 +153,13 @@ func (c *Client) StartAttempt(ctx context.Context, bearerToken, quizID string) (
 	})
 }
 
+// AnswerIn adalah satu jawaban peserta.
 type AnswerIn struct {
 	QuestionID  string `json:"question_id"`
 	OptionIndex int    `json:"option_index"`
 }
 
+// ReviewItem adalah pembahasan satu soal.
 type ReviewItem struct {
 	QuestionID   string `json:"question_id"`
 	ChosenIndex  int    `json:"chosen_index"`
@@ -155,12 +167,14 @@ type ReviewItem struct {
 	Explanation  string `json:"explanation"`
 }
 
+// SubmitResult adalah hasil pengiriman jawaban.
 type SubmitResult struct {
 	Score  int          `json:"score"`
 	Total  int          `json:"total"`
 	Review []ReviewItem `json:"review"`
 }
 
+// SubmitAttempt mengirim jawaban percobaan.
 func (c *Client) SubmitAttempt(ctx context.Context, bearerToken, attemptID string, answers []AnswerIn) (SubmitResult, error) {
 	return breaker.Do(c.cb, func() (SubmitResult, error) {
 		body, _ := json.Marshal(map[string]any{"answers": answers})
@@ -218,7 +232,7 @@ func (c *Client) do(req *http.Request, out any) error {
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	switch resp.StatusCode {
 	case http.StatusOK, http.StatusCreated, http.StatusAccepted, http.StatusNoContent:
 		if out == nil || resp.StatusCode == http.StatusNoContent {

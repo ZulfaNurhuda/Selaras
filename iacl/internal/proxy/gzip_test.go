@@ -2,6 +2,7 @@ package proxy
 
 import (
 	"compress/gzip"
+	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -11,7 +12,7 @@ import (
 // Core mengompres bila diminta, sedangkan IL mengompres lagi. Proxy harus
 // meneruskan badan yang belum terkompres.
 func TestHomeProxyReturnsPlainBodyFromGzippingCore(t *testing.T) {
-	core := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	core := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Encoding", "gzip")
 		zw := gzip.NewWriter(w)
 		_, _ = io.WriteString(zw, `{"ok":true}`)
@@ -22,7 +23,7 @@ func TestHomeProxyReturnsPlainBodyFromGzippingCore(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	req := httptest.NewRequest("GET", "/api/v1/health-topics", nil)
+	req := httptest.NewRequestWithContext(context.Background(), "GET", "/api/v1/health-topics", nil)
 	req.Header.Set("Accept-Encoding", "gzip, br")
 	rec := httptest.NewRecorder()
 	rp.ServeHTTP(rec, req)

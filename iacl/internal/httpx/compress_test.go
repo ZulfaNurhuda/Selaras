@@ -2,6 +2,7 @@ package httpx
 
 import (
 	"compress/gzip"
+	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -17,7 +18,7 @@ import (
 func TestCompressDropsStaleContentLength(t *testing.T) {
 	body := []byte(`{"hello":"world, ini badan yang cukup panjang supaya gzip benar-benar mengubah ukurannya"}`)
 
-	handler := Compress(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := Compress(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		// Simulasikan reverse proxy yang menyalin Content-Length upstream (badan
 		// asli, belum di-gzip) sebelum menulis status dan badan.
 		w.Header().Set("Content-Length", strconv.Itoa(len(body)))
@@ -25,7 +26,7 @@ func TestCompressDropsStaleContentLength(t *testing.T) {
 		_, _ = w.Write(body)
 	}))
 
-	req := httptest.NewRequest("GET", "/x", nil)
+	req := httptest.NewRequestWithContext(context.Background(), "GET", "/x", nil)
 	req.Header.Set("Accept-Encoding", "gzip")
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)

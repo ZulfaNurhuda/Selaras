@@ -19,6 +19,7 @@ type ctxKey int
 
 const ctxRequestID ctxKey = iota
 
+// RequestIDFrom mengambil ID permintaan dari context.
 func RequestIDFrom(ctx context.Context) string {
 	if v, ok := ctx.Value(ctxRequestID).(string); ok {
 		return v
@@ -66,6 +67,7 @@ func (s *statusRecorder) WriteHeader(code int) {
 	s.ResponseWriter.WriteHeader(code)
 }
 
+// AccessLog mencatat setiap permintaan.
 func AccessLog(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
@@ -111,6 +113,7 @@ func CORS(next http.Handler) http.Handler {
 	})
 }
 
+// Compress memampatkan respons dengan gzip.
 func Compress(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
@@ -120,7 +123,7 @@ func Compress(next http.Handler) http.Handler {
 		w.Header().Set("Content-Encoding", "gzip")
 		w.Header().Add("Vary", "Accept-Encoding")
 		gw := gzip.NewWriter(w)
-		defer gw.Close()
+		defer func() { _ = gw.Close() }()
 		next.ServeHTTP(&gzipWriter{ResponseWriter: w, gw: gw}, r)
 	})
 }
@@ -176,6 +179,7 @@ func RateLimit(byUser, byIP *Limiter, trustedCIDRs []netip.Prefix) func(http.Han
 	}
 }
 
+// ParseCIDRs mengurai daftar CIDR dipisah koma.
 func ParseCIDRs(csv string) []netip.Prefix {
 	var out []netip.Prefix
 	for _, s := range strings.Split(csv, ",") {

@@ -57,8 +57,16 @@ func setupLogger(cfg config.Config) {
 
 func runHealthcheck() {
 	cfg := config.Load()
-	resp, err := http.Get("http://localhost" + cfg.HTTPAddr + "/api/v1/health")
-	if err != nil || resp.StatusCode != http.StatusOK {
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, "http://localhost"+cfg.HTTPAddr+"/api/v1/health", nil)
+	if err != nil {
+		os.Exit(1)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		os.Exit(1)
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
 		os.Exit(1)
 	}
 	os.Exit(0)

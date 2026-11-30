@@ -10,6 +10,7 @@ import (
 	"github.com/sony/gobreaker/v2"
 )
 
+// New membuat circuit breaker bernama.
 func New(name string) *gobreaker.CircuitBreaker[any] {
 	return gobreaker.NewCircuitBreaker[any](gobreaker.Settings{
 		Name:        name,

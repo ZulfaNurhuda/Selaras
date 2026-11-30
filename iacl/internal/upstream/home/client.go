@@ -15,13 +15,16 @@ import (
 	"time"
 )
 
+// ErrNotFound menandai data yang tidak ditemukan.
 var ErrNotFound = errors.New("tidak ditemukan")
 
+// Client adalah klien HTTP layanan upstream.
 type Client struct {
 	baseURL string
 	http    *http.Client
 }
 
+// NewClient membuat klien upstream.
 func NewClient(baseURL string, timeout time.Duration) *Client {
 	return &Client{baseURL: baseURL, http: &http.Client{Timeout: timeout}}
 }
@@ -48,6 +51,7 @@ func (c *Client) request(ctx context.Context, method, path string, bearerToken s
 	return c.http.Do(req)
 }
 
+// Bookmark adalah destinasi yang ditandai pengguna.
 type Bookmark struct {
 	ID        string `json:"id"`
 	Source    string `json:"source"`
@@ -55,12 +59,13 @@ type Bookmark struct {
 	CreatedAt string `json:"created_at"`
 }
 
+// ListBookmarks mengambil penanda milik pengguna.
 func (c *Client) ListBookmarks(ctx context.Context, bearerToken string) ([]Bookmark, error) {
 	resp, err := c.request(ctx, http.MethodGet, "/bookmarks", bearerToken, nil)
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("core status %d", resp.StatusCode)
 	}
@@ -88,7 +93,7 @@ func (c *Client) VisitReadiness(ctx context.Context, bearerToken string, lat, lo
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("core status %d", resp.StatusCode)
 	}
@@ -99,6 +104,7 @@ func (c *Client) VisitReadiness(ctx context.Context, bearerToken string, lat, lo
 	return out, nil
 }
 
+// SaveQuizResult menyimpan hasil kuis.
 func (c *Client) SaveQuizResult(ctx context.Context, bearerToken, topicID string, score, total int, attemptRef string) error {
 	resp, err := c.request(ctx, http.MethodPost, "/literacy/results", bearerToken, map[string]any{
 		"topic_id": topicID, "score": score, "total": total, "attempt_ref": attemptRef,
@@ -106,19 +112,20 @@ func (c *Client) SaveQuizResult(ctx context.Context, bearerToken, topicID string
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
 		return fmt.Errorf("core status %d", resp.StatusCode)
 	}
 	return nil
 }
 
+// DeleteMe menghapus akun pengguna.
 func (c *Client) DeleteMe(ctx context.Context, bearerToken string) error {
 	resp, err := c.request(ctx, http.MethodDelete, "/me", bearerToken, nil)
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusNoContent {
 		return fmt.Errorf("core status %d", resp.StatusCode)
 	}
@@ -131,7 +138,7 @@ func (c *Client) Topic(ctx context.Context, id string) (title, body string, err 
 	if err != nil {
 		return "", "", err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode == http.StatusNotFound {
 		return "", "", ErrNotFound
 	}

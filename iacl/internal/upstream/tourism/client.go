@@ -7,6 +7,7 @@ package tourism
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -33,6 +34,7 @@ type Destination struct {
 	DistanceKm *float64
 }
 
+// Client adalah klien HTTP layanan upstream.
 type Client struct {
 	baseURL string
 	apiKey  string
@@ -40,6 +42,7 @@ type Client struct {
 	cb      *gobreaker.CircuitBreaker[any]
 }
 
+// NewClient membuat klien upstream.
 func NewClient(baseURL, apiKey string, timeout time.Duration) *Client {
 	return &Client{baseURL: baseURL, apiKey: apiKey, http: &http.Client{Timeout: timeout}, cb: breaker.New("tourism")}
 }
@@ -76,7 +79,7 @@ func (c *Client) doGet(ctx context.Context, path string, q url.Values, out any) 
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode == http.StatusNotFound {
 		return errNotFound
 	}
@@ -88,7 +91,8 @@ func (c *Client) doGet(ctx context.Context, path string, q url.Values, out any) 
 
 var errNotFound = fmt.Errorf("destinasi tidak ditemukan")
 
-func IsNotFound(err error) bool { return err == errNotFound }
+// IsNotFound melaporkan apakah galat berarti tidak ditemukan.
+func IsNotFound(err error) bool { return errors.Is(err, errNotFound) }
 
 // ListNearby mengambil destinasi di sekitar satu titik. radiusKm nil berarti
 // memakai nilai default milik Tourism.

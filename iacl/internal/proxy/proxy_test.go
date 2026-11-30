@@ -1,6 +1,7 @@
 package proxy
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -51,7 +52,7 @@ func TestHomeProxyForwardsPathWithoutDuplicatingPrefix(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	req := httptest.NewRequest("GET", "/api/v1/checkins", nil)
+	req := httptest.NewRequestWithContext(context.Background(), "GET", "/api/v1/checkins", nil)
 	req.Header.Set("Authorization", "Bearer rahasia-token")
 	rec := httptest.NewRecorder()
 	rp.ServeHTTP(rec, req)

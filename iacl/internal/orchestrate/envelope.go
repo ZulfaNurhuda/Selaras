@@ -11,12 +11,14 @@ import (
 	"github.com/zulfanurhuda/selaras-il/internal/httpx"
 )
 
+// Meta adalah metadata respons gabungan.
 type Meta struct {
 	Partial     bool     `json:"partial"`
 	Unavailable []string `json:"unavailable"`
 	Stale       bool     `json:"stale"`
 }
 
+// Envelope membungkus data dan metadata respons.
 type Envelope struct {
 	Data any  `json:"data"`
 	Meta Meta `json:"meta"`
