@@ -52,7 +52,6 @@ const timeoutMiddleware: Middleware = {
   onResponse({ request, response }) {
     const timeoutId = timeouts.get(request);
     if (timeoutId) clearTimeout(timeoutId);
-    return response;
   },
 };
 
@@ -89,22 +88,29 @@ async function refreshAccessToken(): Promise<string | null> {
 }
 
 const authRetryOnce = new WeakSet<Request>();
+// Isi request habis terpakai saat dikirim, jadi salinannya diambil sebelum fetch.
+const retryCopies = new WeakMap<Request, Request>();
 
+// onResponse yang tidak mengubah respons harus mengembalikan undefined: di HP respons
+// fetch bukan instanceof Response global, sehingga openapi-fetch melempar error.
 const refreshMiddleware: Middleware = {
+  onRequest({ request }) {
+    retryCopies.set(request, request.clone());
+  },
   async onResponse({ request, response }) {
-    if (response.status !== 401 || authRetryOnce.has(request)) {
-      return response;
-    }
+    if (response.status !== 401 || authRetryOnce.has(request)) return;
     const isAuthEndpoint = request.url.includes('/auth/');
-    if (isAuthEndpoint) return response;
+    if (isAuthEndpoint) return;
 
     const newToken = await refreshAccessToken();
-    if (!newToken) return response;
+    if (!newToken) return;
 
     authRetryOnce.add(request);
-    const retryReq = new Request(request);
+    const retryReq = retryCopies.get(request)!;
     retryReq.headers.set('Authorization', `Bearer ${newToken}`);
-    return fetch(retryReq);
+    const retried = await fetch(retryReq);
+    const body = retried.status === 204 ? null : await retried.text();
+    return new Response(body, { status: retried.status, headers: retried.headers });
   },
 };
 
