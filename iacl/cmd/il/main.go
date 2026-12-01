@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/zulfanurhuda/selaras-il/api/openapi"
 	"github.com/zulfanurhuda/selaras-il/internal/config"
 	"github.com/zulfanurhuda/selaras-il/internal/httpx"
 	"github.com/zulfanurhuda/selaras-il/internal/orchestrate"
@@ -101,6 +102,7 @@ func runServe() {
 	})
 
 	mux := http.NewServeMux()
+	openapi.Mount(mux)
 	mux.HandleFunc("GET /api/v1/nearby-destinations", orch.HandleNearbyDestinations)
 	mux.HandleFunc("GET /api/v1/regions", orch.HandleRegions)
 	mux.HandleFunc("GET /api/v1/bookmarks", orch.HandleBookmarks)
