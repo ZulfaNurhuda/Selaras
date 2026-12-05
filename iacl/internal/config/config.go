@@ -17,6 +17,7 @@ type Config struct {
 	CoreServiceID     string
 	TrustedProxyCIDRs string
 	RatePublicPerMin  int
+	MaxInFlight       int // permintaan bersamaan sebelum 503
 	RateUserPerMin    int
 
 	TourismBaseURL   string
@@ -74,8 +75,9 @@ func Load() Config {
 		CoreBaseURL:       mustEnv("CORE_BASE_URL"),
 		CoreServiceID:     envDefault("CORE_SERVICE_ID", "health-core"),
 		TrustedProxyCIDRs: envDefault("TRUSTED_PROXY_CIDRS", "127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"),
-		RatePublicPerMin:  envIntDefault("RATE_PUBLIC_PER_MIN", 120),
+		RatePublicPerMin:  envIntDefault("RATE_PUBLIC_PER_MIN", 240),
 		RateUserPerMin:    envIntDefault("RATE_USER_PER_MIN", 240),
+		MaxInFlight:       envIntDefault("MAX_IN_FLIGHT", 64),
 
 		TourismBaseURL:   mustEnv("UPSTREAM_TOURISM_BASE_URL"),
 		TourismAPIKey:    os.Getenv("UPSTREAM_TOURISM_API_KEY"),

@@ -129,8 +129,10 @@ func runServe() {
 		httpx.CORS(
 			httpx.RequestID(
 				httpx.AccessLog(
-					httpx.Compress(
-						httpx.RateLimit(limiterUser, limiterIP, trustedCIDRs)(mux),
+					httpx.LimitInFlight(cfg.MaxInFlight, "/api/v1/health")(
+						httpx.Compress(
+							httpx.RateLimit(limiterUser, limiterIP, trustedCIDRs)(mux),
+						),
 					),
 				),
 			),

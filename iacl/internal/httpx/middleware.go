@@ -193,3 +193,29 @@ func ParseCIDRs(csv string) []netip.Prefix {
 	}
 	return out
 }
+
+// LimitInFlight membatasi permintaan yang diproses bersamaan. Kelebihannya dijawab
+// 503 + Retry-After (load shedding) alih-alih menumpuk di memori. Rute exempt
+// (healthcheck) selalu lolos supaya Docker tidak menandai layanan sibuk sebagai mati.
+func LimitInFlight(max int, exempt string) func(http.Handler) http.Handler {
+	if max <= 0 { // nilai kosong atau salah tidak boleh menolak semua permintaan
+		max = 64
+	}
+	sem := make(chan struct{}, max)
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == exempt {
+				next.ServeHTTP(w, r)
+				return
+			}
+			select {
+			case sem <- struct{}{}:
+				defer func() { <-sem }()
+				next.ServeHTTP(w, r)
+			default:
+				w.Header().Set("Retry-After", "2")
+				WriteError(w, http.StatusServiceUnavailable, "busy", "Server sedang sibuk, coba lagi sebentar")
+			}
+		})
+	}
+}
