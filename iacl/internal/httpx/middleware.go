@@ -237,21 +237,23 @@ func ClientIP(r *http.Request, trustedCIDRs []netip.Prefix) string {
 	return host
 }
 
-// RateLimit membedakan kunci pemanggil yang membawa Bearer (dihitung dari hash
-// tokennya, tanpa memverifikasi isinya, karena IL bukan pihak yang berwenang
-// memverifikasi tanda tangan token) dari pemanggil anonim (dihitung dari IP).
-func RateLimit(byUser, byIP *Limiter, trustedCIDRs []netip.Prefix) func(http.Handler) http.Handler {
+// RateLimit membedakan pemanggil anonim (tanpa Authorization, dibatasi byIP per IP)
+// dari pemanggil yang membawa Bearer. Token belum diverifikasi IL, jadi token acak
+// tidak boleh membuat ember baru tanpa batas. Pemanggil Bearer karena itu harus
+// lolos langit-langit IP (byIPCeiling, per IP nyata) lebih dulu, baru byUser (per
+// hash token).
+func RateLimit(byUser, byIP, byIPCeiling *Limiter, trustedCIDRs []netip.Prefix) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			var key string
-			var lim *Limiter
+			var allowed bool
 			if auth := r.Header.Get("Authorization"); auth != "" {
+				ip := ClientIP(r, trustedCIDRs)
 				sum := sha256.Sum256([]byte(auth))
-				key, lim = "user:"+hex.EncodeToString(sum[:8]), byUser
+				allowed = byIPCeiling.Allow("ipc:"+ip) && byUser.Allow("user:"+hex.EncodeToString(sum[:8]))
 			} else {
-				key, lim = "ip:"+ClientIP(r, trustedCIDRs), byIP
+				allowed = byIP.Allow("ip:" + ClientIP(r, trustedCIDRs))
 			}
-			if !lim.Allow(key) {
+			if !allowed {
 				w.Header().Set("Retry-After", "5")
 				WriteError(w, http.StatusTooManyRequests, "rate_limited", "Terlalu banyak permintaan")
 				return

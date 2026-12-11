@@ -124,8 +124,10 @@ func runServe() {
 	trustedCIDRs := httpx.ParseCIDRs(cfg.TrustedProxyCIDRs)
 	limiterIP := httpx.NewLimiter(cfg.RatePublicPerMin)
 	limiterUser := httpx.NewLimiter(cfg.RateUserPerMin)
+	limiterIPCeiling := httpx.NewLimiter(cfg.RateIPCeilingPerMin)
 	defer limiterIP.Close()
 	defer limiterUser.Close()
+	defer limiterIPCeiling.Close()
 
 	handler := httpx.Recover(
 		httpx.CORS(
@@ -134,7 +136,7 @@ func runServe() {
 					httpx.AccessLog(
 						httpx.LimitInFlight(cfg.MaxInFlight, "/api/v1/health")(
 							httpx.Compress(
-								httpx.RateLimit(limiterUser, limiterIP, trustedCIDRs)(mux),
+								httpx.RateLimit(limiterUser, limiterIP, limiterIPCeiling, trustedCIDRs)(mux),
 							),
 						),
 					),

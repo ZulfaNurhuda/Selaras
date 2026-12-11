@@ -11,16 +11,17 @@ import (
 
 // Config menampung konfigurasi layanan.
 type Config struct {
-	AppEnv            string
-	HTTPAddr          string
-	LogLevel          string
-	CoreBaseURL       string
-	CoreServiceID     string
-	CoreHMACKey       []byte // nil berarti kunci klien tidak ditandatangani
-	TrustedProxyCIDRs string
-	RatePublicPerMin  int
-	MaxInFlight       int // permintaan bersamaan sebelum 503
-	RateUserPerMin    int
+	AppEnv              string
+	HTTPAddr            string
+	LogLevel            string
+	CoreBaseURL         string
+	CoreServiceID       string
+	CoreHMACKey         []byte // nil berarti kunci klien tidak ditandatangani
+	TrustedProxyCIDRs   string
+	RatePublicPerMin    int
+	MaxInFlight         int // permintaan bersamaan sebelum 503
+	RateUserPerMin      int
+	RateIPCeilingPerMin int
 
 	TourismBaseURL   string
 	TourismAPIKey    string
@@ -71,16 +72,17 @@ func envIntDefault(key string, def int) int {
 // diisi, tidak ada bawaan dan tidak ada data tiruan.
 func Load() Config {
 	return Config{
-		AppEnv:            envDefault("APP_ENV", "development"),
-		HTTPAddr:          envDefault("HTTP_ADDR", ":8080"),
-		LogLevel:          envDefault("LOG_LEVEL", "info"),
-		CoreBaseURL:       mustEnv("CORE_BASE_URL"),
-		CoreServiceID:     envDefault("CORE_SERVICE_ID", "health-core"),
-		CoreHMACKey:       optBase64Key("IL_CORE_HMAC_KEY"),
-		TrustedProxyCIDRs: envDefault("TRUSTED_PROXY_CIDRS", "127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"),
-		RatePublicPerMin:  envIntDefault("RATE_PUBLIC_PER_MIN", 240),
-		RateUserPerMin:    envIntDefault("RATE_USER_PER_MIN", 240),
-		MaxInFlight:       envIntDefault("MAX_IN_FLIGHT", 64),
+		AppEnv:              envDefault("APP_ENV", "development"),
+		HTTPAddr:            envDefault("HTTP_ADDR", ":8080"),
+		LogLevel:            envDefault("LOG_LEVEL", "info"),
+		CoreBaseURL:         mustEnv("CORE_BASE_URL"),
+		CoreServiceID:       envDefault("CORE_SERVICE_ID", "health-core"),
+		CoreHMACKey:         optBase64Key("IL_CORE_HMAC_KEY"),
+		TrustedProxyCIDRs:   envDefault("TRUSTED_PROXY_CIDRS", "127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"),
+		RatePublicPerMin:    envIntDefault("RATE_PUBLIC_PER_MIN", 240),
+		RateUserPerMin:      envIntDefault("RATE_USER_PER_MIN", 240),
+		RateIPCeilingPerMin: envPositiveIntDefault("RATE_IP_CEILING_PER_MIN", 1200),
+		MaxInFlight:         envIntDefault("MAX_IN_FLIGHT", 64),
 
 		TourismBaseURL:   mustEnv("UPSTREAM_TOURISM_BASE_URL"),
 		TourismAPIKey:    os.Getenv("UPSTREAM_TOURISM_API_KEY"),
@@ -97,6 +99,17 @@ func Load() Config {
 		QuizCount:        optInt("QUIZ_QUESTION_COUNT"),
 		QuizDifficulty:   os.Getenv("QUIZ_DIFFICULTY"),
 	}
+}
+
+// envPositiveIntDefault seperti envIntDefault, tetapi nilai harus bilangan bulat
+// positif. Isian lain menghentikan proses.
+func envPositiveIntDefault(key string, def int) int {
+	n := envIntDefault(key, def)
+	if n <= 0 {
+		fmt.Fprintf(os.Stderr, "config: %s harus bilangan bulat positif\n", key)
+		os.Exit(1)
+	}
+	return n
 }
 
 // optBase64Key mengembalikan nil bila kosong (fitur mati). Isian harus base64 standar
