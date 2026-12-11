@@ -5,6 +5,7 @@ import { addBookmark } from '../src/api/endpoints/explore';
 import ExploreScreen from '../app/(tabs)/explore/index';
 import { queryResult } from './testUtils';
 
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 jest.mock('@shopify/flash-list', () => ({ FlashList: require('react-native').FlatList }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 

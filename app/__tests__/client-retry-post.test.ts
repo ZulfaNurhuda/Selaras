@@ -14,6 +14,7 @@ it('mengulang POST beserta isinya setelah token diperbarui', async () => {
     bodies.push(await input.text());
     return new Response('{}', { status: bodies.length === 1 ? 401 : 200 });
   }) as unknown as typeof fetch;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { api } = require('../src/api/client');
 
   const res = await api.POST('/api/v1/checkins', { body: { mood: 3 } as never });

@@ -13,6 +13,7 @@ it('menerima respons fetch yang bukan instanceof Response global', async () => {
     text: async () => body,
     json: async () => JSON.parse(body),
   })) as unknown as typeof fetch;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { api } = require('../src/api/client');
 
   const res = await api.POST('/api/v1/auth/login', { body: { email: 'e', password: 'p' } });

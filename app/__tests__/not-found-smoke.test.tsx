@@ -5,6 +5,7 @@ import NotFoundScreen from '../app/+not-found';
 jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
   Link: ({ children }: { children: React.ReactNode }) =>
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     require('react').createElement('Text', null, children),
 }));
 

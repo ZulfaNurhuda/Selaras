@@ -5,6 +5,7 @@ import Index from '../app/index';
 
 jest.mock('expo-router', () => ({
   Redirect: ({ href }: { href: string }) =>
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     require('react').createElement('Text', null, `redirect:${href}`),
 }));
 

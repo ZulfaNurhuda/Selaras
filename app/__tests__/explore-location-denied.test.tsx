@@ -5,6 +5,7 @@ import ExploreScreen from '../app/(tabs)/explore/index';
 // FlashList adalah modul ESM-only yang gagal di-require oleh Jest (CJS).
 // FlatList memakai API props yang sama (data/renderItem/keyExtractor) sehingga
 // perilaku yang diuji tetap sama.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 jest.mock('@shopify/flash-list', () => ({ FlashList: require('react-native').FlatList }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('@tanstack/react-query', () => ({
