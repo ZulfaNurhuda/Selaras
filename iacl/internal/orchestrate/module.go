@@ -4,12 +4,12 @@ import (
 	"cmp"
 	"time"
 
-	"github.com/zulfanurhuda/selaras-il/internal/cache"
-	"github.com/zulfanurhuda/selaras-il/internal/httpx"
-	"github.com/zulfanurhuda/selaras-il/internal/token"
-	"github.com/zulfanurhuda/selaras-il/internal/upstream/education"
-	"github.com/zulfanurhuda/selaras-il/internal/upstream/home"
-	"github.com/zulfanurhuda/selaras-il/internal/upstream/tourism"
+	"github.com/ProSiton/selaras-il/internal/cache"
+	"github.com/ProSiton/selaras-il/internal/httpx"
+	"github.com/ProSiton/selaras-il/internal/token"
+	"github.com/ProSiton/selaras-il/internal/upstream/education"
+	"github.com/ProSiton/selaras-il/internal/upstream/home"
+	"github.com/ProSiton/selaras-il/internal/upstream/tourism"
 )
 
 // Module menampung handler orkestrasi.

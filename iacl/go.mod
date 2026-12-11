@@ -1,4 +1,4 @@
-module github.com/zulfanurhuda/selaras-il
+module github.com/ProSiton/selaras-il
 
 go 1.27
 

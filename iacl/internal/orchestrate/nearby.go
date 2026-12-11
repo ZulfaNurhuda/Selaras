@@ -7,8 +7,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/zulfanurhuda/selaras-il/internal/httpx"
-	"github.com/zulfanurhuda/selaras-il/internal/upstream/tourism"
+	"github.com/ProSiton/selaras-il/internal/httpx"
+	"github.com/ProSiton/selaras-il/internal/upstream/tourism"
 )
 
 type nearbyItem struct {

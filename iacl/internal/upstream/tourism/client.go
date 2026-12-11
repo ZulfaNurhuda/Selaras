@@ -16,7 +16,7 @@ import (
 
 	"github.com/sony/gobreaker/v2"
 
-	"github.com/zulfanurhuda/selaras-il/internal/breaker"
+	"github.com/ProSiton/selaras-il/internal/breaker"
 )
 
 // Destination adalah bentuk destinasi di konteks kita sendiri: hanya yang

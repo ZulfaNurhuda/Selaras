@@ -14,11 +14,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/zulfanurhuda/selaras-il/api/openapi"
-	"github.com/zulfanurhuda/selaras-il/internal/config"
-	"github.com/zulfanurhuda/selaras-il/internal/httpx"
-	"github.com/zulfanurhuda/selaras-il/internal/orchestrate"
-	"github.com/zulfanurhuda/selaras-il/internal/proxy"
+	"github.com/ProSiton/selaras-il/api/openapi"
+	"github.com/ProSiton/selaras-il/internal/config"
+	"github.com/ProSiton/selaras-il/internal/httpx"
+	"github.com/ProSiton/selaras-il/internal/orchestrate"
+	"github.com/ProSiton/selaras-il/internal/proxy"
 )
 
 func main() {

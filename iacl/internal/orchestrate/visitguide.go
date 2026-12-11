@@ -3,8 +3,8 @@ package orchestrate
 import (
 	"net/http"
 
-	"github.com/zulfanurhuda/selaras-il/internal/httpx"
-	"github.com/zulfanurhuda/selaras-il/internal/upstream/tourism"
+	"github.com/ProSiton/selaras-il/internal/httpx"
+	"github.com/ProSiton/selaras-il/internal/upstream/tourism"
 )
 
 // HandleVisitGuide adalah O-3: nama resmi destinasi dari Tourism ditempelkan

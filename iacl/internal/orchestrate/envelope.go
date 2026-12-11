@@ -8,7 +8,7 @@ package orchestrate
 import (
 	"net/http"
 
-	"github.com/zulfanurhuda/selaras-il/internal/httpx"
+	"github.com/ProSiton/selaras-il/internal/httpx"
 )
 
 // Meta adalah metadata respons gabungan.
