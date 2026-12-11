@@ -2,6 +2,7 @@
 package config
 
 import (
+	"encoding/base64"
 	"fmt"
 	"os"
 	"strconv"
@@ -15,6 +16,7 @@ type Config struct {
 	LogLevel          string
 	CoreBaseURL       string
 	CoreServiceID     string
+	CoreHMACKey       []byte // nil berarti kunci klien tidak ditandatangani
 	TrustedProxyCIDRs string
 	RatePublicPerMin  int
 	MaxInFlight       int // permintaan bersamaan sebelum 503
@@ -74,6 +76,7 @@ func Load() Config {
 		LogLevel:          envDefault("LOG_LEVEL", "info"),
 		CoreBaseURL:       mustEnv("CORE_BASE_URL"),
 		CoreServiceID:     envDefault("CORE_SERVICE_ID", "health-core"),
+		CoreHMACKey:       optBase64Key("IL_CORE_HMAC_KEY"),
 		TrustedProxyCIDRs: envDefault("TRUSTED_PROXY_CIDRS", "127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"),
 		RatePublicPerMin:  envIntDefault("RATE_PUBLIC_PER_MIN", 240),
 		RateUserPerMin:    envIntDefault("RATE_USER_PER_MIN", 240),
@@ -94,6 +97,21 @@ func Load() Config {
 		QuizCount:        optInt("QUIZ_QUESTION_COUNT"),
 		QuizDifficulty:   os.Getenv("QUIZ_DIFFICULTY"),
 	}
+}
+
+// optBase64Key mengembalikan nil bila kosong (fitur mati). Isian harus base64 standar
+// 32 byte, dan isian yang tidak valid menghentikan proses tanpa mencetak nilainya.
+func optBase64Key(key string) []byte {
+	v := os.Getenv(key)
+	if v == "" {
+		return nil
+	}
+	b, err := base64.StdEncoding.DecodeString(v)
+	if err != nil || len(b) != 32 {
+		fmt.Fprintf(os.Stderr, "config: %s harus base64 standar 32 byte\n", key)
+		os.Exit(1)
+	}
+	return b
 }
 
 // optDuration dan optInt mengembalikan 0 bila environment variable kosong. Nilai bawaan

@@ -24,9 +24,10 @@ type Client struct {
 	http    *http.Client
 }
 
-// NewClient membuat klien upstream.
-func NewClient(baseURL string, timeout time.Duration) *Client {
-	return &Client{baseURL: baseURL, http: &http.Client{Timeout: timeout}}
+// NewClient membuat klien upstream. rt dipakai sebagai transport (nil berarti bawaan),
+// biasanya httpx.SigningTransport supaya kunci klien ikut ditandatangani.
+func NewClient(baseURL string, timeout time.Duration, rt http.RoundTripper) *Client {
+	return &Client{baseURL: baseURL, http: &http.Client{Timeout: timeout, Transport: rt}}
 }
 
 func (c *Client) request(ctx context.Context, method, path string, bearerToken string, body any) (*http.Response, error) {

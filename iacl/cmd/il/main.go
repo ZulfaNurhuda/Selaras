@@ -82,10 +82,12 @@ func runServe() {
 		slog.Error("membuat proxy ke core", "err", err)
 		os.Exit(1)
 	}
+	homeProxy.Transport = httpx.SigningTransport(nil, cfg.CoreHMACKey)
 	allowlist := proxy.HomeAllowlist()
 
 	orch := orchestrate.NewModule(orchestrate.Config{
 		CoreBaseURL:      cfg.CoreBaseURL,
+		CoreHMACKey:      cfg.CoreHMACKey,
 		TourismBaseURL:   cfg.TourismBaseURL,
 		TourismAPIKey:    cfg.TourismAPIKey,
 		EducationBaseURL: cfg.EducationBaseURL,
@@ -128,10 +130,12 @@ func runServe() {
 	handler := httpx.Recover(
 		httpx.CORS(
 			httpx.RequestID(
-				httpx.AccessLog(
-					httpx.LimitInFlight(cfg.MaxInFlight, "/api/v1/health")(
-						httpx.Compress(
-							httpx.RateLimit(limiterUser, limiterIP, trustedCIDRs)(mux),
+				httpx.WithClientKey(trustedCIDRs)(
+					httpx.AccessLog(
+						httpx.LimitInFlight(cfg.MaxInFlight, "/api/v1/health")(
+							httpx.Compress(
+								httpx.RateLimit(limiterUser, limiterIP, trustedCIDRs)(mux),
+							),
 						),
 					),
 				),

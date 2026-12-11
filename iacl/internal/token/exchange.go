@@ -29,9 +29,9 @@ type Exchanger struct {
 	cache map[string]cachedToken
 }
 
-// NewExchanger membuat penukar token.
-func NewExchanger(coreBaseURL string, timeout time.Duration) *Exchanger {
-	return &Exchanger{coreBaseURL: coreBaseURL, http: &http.Client{Timeout: timeout}, cache: map[string]cachedToken{}}
+// NewExchanger membuat penukar token. rt dipakai sebagai transport (nil berarti bawaan).
+func NewExchanger(coreBaseURL string, timeout time.Duration, rt http.RoundTripper) *Exchanger {
+	return &Exchanger{coreBaseURL: coreBaseURL, http: &http.Client{Timeout: timeout, Transport: rt}, cache: map[string]cachedToken{}}
 }
 
 // Exchange menukar appToken (Bearer milik pengguna untuk home service) menjadi

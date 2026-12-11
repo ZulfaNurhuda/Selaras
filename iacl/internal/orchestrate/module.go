@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/zulfanurhuda/selaras-il/internal/cache"
+	"github.com/zulfanurhuda/selaras-il/internal/httpx"
 	"github.com/zulfanurhuda/selaras-il/internal/token"
 	"github.com/zulfanurhuda/selaras-il/internal/upstream/education"
 	"github.com/zulfanurhuda/selaras-il/internal/upstream/home"
@@ -28,6 +29,7 @@ type Module struct {
 // Config menampung konfigurasi layanan.
 type Config struct {
 	CoreBaseURL      string
+	CoreHMACKey      []byte // nil berarti kunci klien tidak ditandatangani
 	TourismBaseURL   string
 	TourismAPIKey    string
 	EducationBaseURL string
@@ -56,8 +58,8 @@ func NewModule(cfg Config) *Module {
 	return &Module{
 		tourism:      tourism.NewClient(cfg.TourismBaseURL, cfg.TourismAPIKey, cmp.Or(cfg.TourismTimeout, 5*time.Second)),
 		education:    eduClient,
-		home:         home.NewClient(cfg.CoreBaseURL, coreTimeout),
-		exchanger:    token.NewExchanger(cfg.CoreBaseURL, coreTimeout),
+		home:         home.NewClient(cfg.CoreBaseURL, coreTimeout, httpx.SigningTransport(nil, cfg.CoreHMACKey)),
+		exchanger:    token.NewExchanger(cfg.CoreBaseURL, coreTimeout, httpx.SigningTransport(nil, cfg.CoreHMACKey)),
 		educationAud: cfg.EducationAud,
 		nearbyCache:  cache.New[[]tourism.Destination](256, fresh, stale),
 		destCache:    cache.New[tourism.Destination](512, detail, stale),
