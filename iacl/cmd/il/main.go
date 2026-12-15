@@ -53,7 +53,7 @@ func setupLogger(cfg config.Config) {
 	} else {
 		h = slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: level})
 	}
-	slog.SetDefault(slog.New(h))
+	slog.SetDefault(slog.New(h).With("service", "selaras-il"))
 }
 
 func runHealthcheck() {
@@ -136,7 +136,7 @@ func runServe() {
 					httpx.AccessLog(
 						httpx.LimitInFlight(cfg.MaxInFlight, "/api/v1/health")(
 							httpx.Compress(
-								httpx.RateLimit(limiterUser, limiterIP, limiterIPCeiling, trustedCIDRs)(mux),
+								httpx.RateLimit(limiterUser, limiterIP, limiterIPCeiling, trustedCIDRs)(httpx.CaptureRoute(mux)),
 							),
 						),
 					),
