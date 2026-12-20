@@ -1,11 +1,11 @@
 import type { ExpoConfig } from 'expo/config';
 
-// Akar host IL saja, TANPA "/api/v1": lihat catatan di src/api/client.ts.
 const apiUrl = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8090';
 
 export default (): ExpoConfig => ({
   name: 'Selaras',
   slug: 'selaras',
+  owner: 'myhayoyooteam',
   scheme: 'selaras',
   version: '1.0.0',
   orientation: 'portrait',
@@ -13,10 +13,10 @@ export default (): ExpoConfig => ({
   userInterfaceStyle: 'automatic',
   ios: {
     supportsTablet: true,
-    bundleIdentifier: 'id.stei.selaras',
+    bundleIdentifier: 'online.hayoyoo.selaras-staging',
   },
   android: {
-    package: 'id.stei.selaras',
+    package: 'online.hayoyoo.selaras_staging',
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-foreground.png',
       backgroundColor: '#1E5B46',
@@ -42,6 +42,7 @@ export default (): ExpoConfig => ({
         image: './assets/splash-icon.png',
         imageWidth: 180,
         backgroundColor: '#EEF3EA',
+        dark: { image: './assets/splash-icon-dark.png', backgroundColor: '#0E1A15' },
       },
     ],
     [
@@ -64,5 +65,5 @@ export default (): ExpoConfig => ({
   experiments: {
     typedRoutes: true,
   },
-  extra: { apiUrl },
+  extra: { eas: { projectId: '436a3bfe-59c7-480e-af4a-0853be597951' }, apiUrl },
 });
